@@ -94,7 +94,7 @@ Todos os dados residem em um **único banco PostgreSQL (`horalis`) e único sche
 
 ### Tabelas globais / infraestrutura
 - **`tenants`**: `id`, `nome`, `slug` (unique), `timezone` (default `America/Sao_Paulo`), `timestamps`.
-- **`users`**: `id`, `tenant_id` (indexado, sem FK no banco), `name`, `email` (unique), `email_verified_at` (nullable), `password`, `papel` (`admin` | `recepcao` | `profissional`), `remember_token`, `timestamps`.
+- **`users`**: `id`, `tenant_id` (indexado, sem FK no banco; o model `User` também utiliza a trait `BelongsToTenant`), `name`, `email` (unique), `email_verified_at` (nullable), `password`, `papel` (`admin` | `recepcao` | `profissional`), `remember_token`, `timestamps`.
 - **`personal_access_tokens`**: tokens opacos Sanctum (`tokenable_type`, `tokenable_id`, `name`, `token` unique, `abilities`, `last_used_at`, `expires_at`, `timestamps`) ([ADR-009](adrs/ADR-009-autenticacao-api-paciente-com-laravel-sanctum.md)).
 - **`failed_jobs`**: `id`, `uuid` (unique), `connection`, `queue`, `payload`, `exception`, `failed_at` ([ADR-006](adrs/ADR-006-fila-redis-e-worker-dedicado-para-lembretes.md)).
 - **`password_resets`**: `email` (index), `token`, `created_at` (tabela padrão do Laravel sem rotas ativas).

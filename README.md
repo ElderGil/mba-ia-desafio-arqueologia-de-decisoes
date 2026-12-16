@@ -122,7 +122,7 @@ Procure especificamente por:
 
 ### 3. Tratar o que estava em ata antiga como se fosse o código atual (`EnviarLembreteAgendamento` e `TrustProxies`)
 - **O erro:** Lendo a ata de `2022-05-20` e o commit `69b2887` (`2021-05-11`), um primeiro rascunho afirmou que `EnviarLembreteAgendamento` carregava `tenant_id` no payload e que `TrustProxies` estava configurado com `'*'` atrás do Load Balancer.
-- **Evidência que denunciou:** Leitura direta de `app/Jobs/EnviarLembreteAgendamento.php` (o construtor recebe apenas `int $agendamentoId` desde `827b1b7`) e de `app/Http/Middleware/TrustProxies.php` (linha 15 voltou para `protected $proxies;` nulo no upgrade para Laravel 10 em `40d1dc9`).
+- **Evidência que denunciou:** Leitura direta de `app/Jobs/EnviarLembreteAgendamento.php` (o construtor recebe apenas `$agendamentoId` desde `827b1b7`, hoje `public int $agendamentoId` após `9e96e89`) e de `app/Http/Middleware/TrustProxies.php` (linha 15 voltou para `protected $proxies;` nulo no upgrade para Laravel 10 em `40d1dc9`).
 - **Correção:** Registrei o desvio do job como divergência entre ata e código nas `ADR-006` e `ADR-014`, e coloquei a regressão do `TrustProxies` como risco concreto na Seção 10 do `docs/HLD.md`.
 
 ### 4. Quase transformar barulho de Slack em ADR e aceitar memória retroativa sobre o RDS
