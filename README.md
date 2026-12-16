@@ -29,7 +29,7 @@ Usei o **Antigravity** rodando **Gemini 4 Neon (high)** em toda a parte de inves
   - *Mapeamento do `HEAD`:* inspecionou apenas `app/`, `routes/`, `config/`, `database/migrations/` e `docker-compose.yml`, ignorando `docs/ARQUITETURA.md` de propósito para não trazer mecanismos removidos para o HLD e o C4.
   - *Consolidação e escrita:* estruturou as 15 ADRs, o índice com Mermaid, o HLD e os três `.puml` a partir das evidências levantadas.
   - *Auditoria pré-entrega:* revisou todos os documentos gerados linha a linha contra o código em `HEAD`, contra o git e contra o enunciado — e pegou erros factuais reais antes da publicação.
-- **Claude Code (`Opus 5.5`, `high`) — revisão adversarial em par:** atua como revisor independente da entrega completa, executando o roteiro do avaliador contra o código, os commits, as restrições de git e os diagramas C4.
+- **Claude Code (`Opus 5.5`, `high`) — revisão adversarial em par:** atuou como revisor independente da entrega completa, executando o roteiro do avaliador contra o código, os commits, as restrições de git, o grafo Mermaid e os diagramas C4.
 - **Apoio determinístico fora do modelo:** escrevi um script local em Python para checar cada hash (`git cat-file -e`), cada caminho no histórico (`git log main --oneline -- <caminho>`), datas, simetria de relações e paridade 1-para-1 com o Mermaid, além de validar os diagramas C4 com o compilador oficial do PlantUML (`plantuml/plantuml` em Docker rodando `-checkonly "docs/c4/*.puml"`).
 
 ---
@@ -137,3 +137,14 @@ Procure especificamente por:
 - **Separação atômica das decisões e cobertura dos descartes:** cheguei a 15 ADRs sem juntar decisões independentes na mesma ficha e documentei 11 descartes pelos 3 Es (acima do mínimo de 4), cobrindo as principais pegadinhas do histórico (incluindo a PoC revertida de Scout/Meilisearch).
 - **Prova automatizada de integridade:** rodei script próprio para validar 100% dos hashes, caminhos de arquivos no corpo inteiro de cada ADR (`git log main --oneline -- <caminho>`), datas, simetria entre pares (`supersedes`/`amends`/`relates to`), paridade exata das 20 arestas do Mermaid e diff limpo fora dos quatro caminhos permitidos, além do `-checkonly` oficial do PlantUML nos três arquivos `.puml`.
 - **Seção de riscos do HLD ancorada em código real:** em vez de riscos genéricos, mapeei problemas reais presentes no `HEAD` (`TrustProxies` nulo após Laravel 10, `config/feriados.php` congelado em 2019–2020, ausência de RBAC/Policies expondo `notas_clinicas`, painel web sem `lockForUpdate` nem checagem de disponibilidade, `AvisarListaEspera` síncrono só gravando log, tokens Sanctum sem expiração nem logout, e `/health` sem verificar banco/Redis/S3).
+
+---
+
+## Observação: revisão em par com o agent-revisor
+
+Esta entrega passou pelo processo de revisão em par que uso nos meus projetos com o [agent-revisor](https://github.com/ElderGil/agent-revisor): quem constrói não dá veredito sobre o próprio trabalho. O Antigravity (`Gemini 4 Neon`, `high`) construiu, o Claude Code (`Opus 5.5`, `high`) auditou de forma independente executando o roteiro completo do avaliador e eu decidi no portão.
+
+| Rodada | Commit | Veredito do auditor (Claude Code — Opus 5.5 high) | O que mudou por causa dela |
+|---|---|---|---|
+| 1 | `763771d` | rejeitado (3 bloqueantes) | O auditor pegou três pontos reais: a PoC revertida de Scout + Meilisearch estava registrada como ADR `Rejected` (sendo teste com prazo de duas semanas, não é ADR em nenhum status), dois caminhos no corpo das ADRs (`storage/app/anexos` e `UnificarSchemas.php` solto) retornavam vazio no `git log main --oneline -- <caminho>`, e a `ADR-002` estava datada um dia depois do único commit que introduz o PostgreSQL (`c5c258b`, `2019-04-01`). Removi a ADR da PoC (movendo-a para a tabela de descartes pelos 3 Es e renumerando `ADR-016` → `ADR-015`), troquei os caminhos por referências verificáveis no git (estendendo o validador para o corpo inteiro das 15 ADRs), ajustei `ADR-001` e `ADR-002` para `2019-04-01` e atendi as 4 observações pontuais (`ADR-002`, `ADR-007`, `ADR-013` e `ADR-015`) em `6c8c6b4`. |
+| 2 | `6c8c6b4` | aprovado sem bloqueadores | 18/18 checagens automatizadas do roteiro do avaliador aprovadas (ancestral `683762f`, diff vazio fora dos 4 caminhos permitidos, 15 ADRs válidas, 100% dos hashes e caminhos no corpo inteiro, paridade 20/20 de metadados e rótulos no Mermaid, 11 descartes pelos 3 Es, HLD e C2 conferidos contra o código e `docker-compose.yml`, PlantUML `-checkonly` com `exit 0` e grafo Mermaid verificado renderizado no GitHub). |
