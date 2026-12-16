@@ -1,0 +1,30 @@
+@startuml Horalis_C1_Context
+!include <C4/C4_Context.puml>
+
+LAYOUT_WITH_LEGEND()
+
+title Diagrama C1 (Contexto) — Horalis (Estado Atual / HEAD)
+
+Person(equipe, "Equipe da Clínica", "Usuários admin, recepção e profissionais de saúde que operam a agenda, cadastros, lista de espera e anexos pelo navegador.")
+Person(paciente, "Paciente", "Cliente da clínica que agenda, reagenda ou cancela consultas pelo aplicativo mobile e recebe lembretes automáticos.")
+
+System(horalis, "Horalis", "Plataforma SaaS multi-tenant de agendamento para clínicas (PHP 8.2 / Laravel 10), com painel web Blade, API REST /api/v1, armazenamento privado de anexos e lembretes assíncronos.")
+
+System_Ext(app_mobile, "App Mobile do Paciente", "Aplicativo externo (fora deste repositório) utilizado pelo paciente para consultar horários e gerenciar agendamentos.")
+System_Ext(meta_whatsapp, "Meta WhatsApp Cloud API", "API oficial da Meta (Graph API v18.0) usada como canal principal para envio de templates de lembrete (com opt-in).")
+System_Ext(twilio_sms, "Twilio SMS API", "Provedor externo de SMS usado como canal de fallback quando o paciente não aceita WhatsApp ou ocorre falha no envio.")
+System_Ext(sentry, "Sentry", "Plataforma SaaS de rastreamento e agrupamento de exceções não tratadas da aplicação.")
+
+Rel(equipe, horalis, "Gerencia agenda, pacientes, lista de espera e envia/baixa anexos clínicos", "HTTPS / HTML (Painel Blade e URL pré-assinada)")
+Rel(paciente, app_mobile, "Consulta horários livres, marca, reagenda e cancela consultas", "App Mobile (iOS / Android)")
+Rel(app_mobile, horalis, "Consome endpoints de autenticação, horários e agendamentos", "HTTPS / JSON (/api/v1, Bearer Sanctum)")
+
+Rel(horalis, meta_whatsapp, "Envia lembrete de consulta 24h antes (canal principal, opt-in)", "HTTPS / JSON (Graph API v18.0)")
+Rel(meta_whatsapp, paciente, "Entrega lembrete da consulta", "WhatsApp")
+
+Rel(horalis, twilio_sms, "Envia lembrete de consulta em fallback", "HTTPS / Form-URL-Encoded (Basic Auth)")
+Rel(twilio_sms, paciente, "Entrega lembrete da consulta", "SMS")
+
+Rel(horalis, sentry, "Reporta exceções não tratadas", "HTTPS / JSON (Sentry SDK v4)")
+
+@enduml

@@ -1,0 +1,64 @@
+@startuml Horalis_C3_Components
+!include <C4/C4_Component.puml>
+
+LAYOUT_WITH_LEGEND()
+
+title Diagrama C3 (Componentes do Container app) — Horalis (Estado Atual / HEAD)
+
+Container(nginx, "Proxy Reverso (nginx)", "Nginx 1.27.5 Alpine", "Encaminha tráfego web e API via FastCGI.")
+Container(worker, "Worker de Filas (worker)", "PHP 8.2 CLI / queue:work", "Executa jobs da mesma base de código.")
+Container(scheduler, "Agendador (scheduler)", "PHP 8.2 CLI / schedule:work", "Dispara comandos Artisan agendados.")
+ContainerDb(postgres, "Banco de Dados (postgres)", "PostgreSQL 16", "Schema public com 13 tabelas e discriminador tenant_id.")
+ContainerDb(redis, "Fila, Cache e Sessões (redis)", "Redis 7.2", "Filas/locks (DB 0) e cache/sessões web (DB 1).")
+ContainerDb(s3, "Armazenamento de Anexos (s3)", "Amazon S3 / adobe/s3mock", "Bucket privado horalis-anexos.")
+System_Ext(meta_whatsapp, "Meta WhatsApp Cloud API", "Envio de template WhatsApp.")
+System_Ext(twilio_sms, "Twilio SMS API", "Envio de SMS em fallback.")
+System_Ext(sentry, "Sentry", "Rastreamento de exceções.")
+
+Container_Boundary(app, "Aplicação Web e API (app — código Laravel 10 compartilhado com worker e scheduler)") {
+    Component(tenancy, "Módulo de Multi-Tenancy", "IdentificarTenant, TenantContext, BelongsToTenant, TenantScope", "Resolve o tenant do usuário web ou do paciente dono do token Sanctum e injeta filtro/preenchimento de tenant_id.")
+    Component(web_controllers, "Controladores do Painel Web (Blade)", "LoginController, AgendaController, AgendamentoController, AnexoController, PacienteController, ProfissionalController, ListaEsperaController", "Autenticação por sessão web e renderização SSR em Blade para operação das clínicas.")
+    Component(api_controllers, "Controladores da API Mobile v1", "Api\\V1\\AuthController, HorarioController, AgendamentoController, AgendamentoResource", "Autenticação Sanctum por clinica+email+senha (/api/v1/auth/token), horários livres, marcação com lockForUpdate, reagendamento e cancelamento.")
+    Component(disponibilidade, "Serviço de Disponibilidade", "App\\Agenda\\Disponibilidade, config/feriados.php", "Calcula horários livres, detecta conflitos e verifica bloqueios/feriados para painel web e API v1.")
+    Component(anexos_svc, "Serviço de Anexos S3", "App\\Anexos\\ArmazenamentoAnexos", "Faz upload de arquivos para o bucket S3 e gera URLs pré-assinadas válidas por 10 minutos.")
+    Component(cripto_cpf, "Serviço de Criptografia e CPF", "App\\Criptografia\\HashCpf, App\\Rules\\Cpf", "Gera HMAC-SHA256 (cpf_hash) com CPF_HASH_KEY para busca exata no painel e valida dígitos do CPF.")
+    Component(eventos, "Eventos e Listeners Internos", "AgendamentoStatusAlterado, RegistrarMudancaDeStatus, AvisarListaEspera", "Registra mudanças de status em log e marca entradas da lista de espera quando há cancelamento.")
+    Component(lembretes, "Módulo de Lembretes e Canais", "EnfileirarLembretes, EnviarLembreteAgendamento, CanalLembrete, CanalComFallback, FabricaDeCanais, WhatsAppCloud, SmsTwilio, LogCanal", "Reside na base app/ e executa em runtime via containers scheduler e worker; seleciona no fuso da clínica, deduplica em cache e envia via WhatsApp com fallback para SMS.")
+    Component(comandos_op, "Comandos Operacionais e Relatórios", "RelatorioFaltas, CriptografarDadosPacientes", "Comandos Artisan CLI (relatorios:faltas e pacientes:criptografar) executados sob demanda.")
+    Component(models, "Camada de Domínio (Eloquent Models)", "Tenant, User, Profissional, Servico, Disponibilidade, Bloqueio, Paciente, Agendamento, Anexo, ListaEspera", "Modelos Eloquent com BelongsToTenant, casts encrypted (cpf, notas_clinicas) e método alterarStatus().")
+    Component(observabilidade, "Handler de Exceções e Saúde", "App\\Exceptions\\Handler, GET /health", "Captura exceções não tratadas para o Sentry e responde liveness check em /health.")
+}
+
+Rel(nginx, web_controllers, "Encaminha rotas web (/login, /agenda, /pacientes, /anexos)", "FastCGI")
+Rel(nginx, api_controllers, "Encaminha rotas da API (/api/v1/*)", "FastCGI")
+Rel(nginx, observabilidade, "Encaminha health check (GET /health)", "FastCGI")
+
+Rel(web_controllers, tenancy, "Aplica middleware auth + tenant", "Chamada PHP")
+Rel(api_controllers, tenancy, "Aplica middleware auth:sanctum + tenant", "Chamada PHP")
+Rel(web_controllers, disponibilidade, "Valida bloqueios e conflitos na agenda", "Chamada PHP")
+Rel(api_controllers, disponibilidade, "Consulta horários livres e valida conflitos", "Chamada PHP")
+Rel(web_controllers, anexos_svc, "Envia anexo e gera redirect 302 para temporaryUrl", "Chamada PHP")
+Rel(web_controllers, cripto_cpf, "Valida CPF e busca pacientes por cpf_hash", "Chamada PHP")
+Rel(web_controllers, models, "Lê e grava entidades da clínica", "Eloquent ORM")
+Rel(api_controllers, models, "Autentica paciente por email e gerencia agendamentos com lockForUpdate", "Eloquent ORM")
+Rel(web_controllers, redis, "Persiste e lê sessões web", "TCP / RESP (Predis)")
+
+Rel(tenancy, models, "Aplica TenantScope e resolve Tenant", "Eloquent Global Scope")
+Rel(models, cripto_cpf, "Calcula cpf_hash no hook saving de Paciente", "Chamada PHP")
+Rel(models, eventos, "Dispara AgendamentoStatusAlterado em alterarStatus()", "Laravel Event Dispatcher")
+Rel(eventos, models, "Consulta e atualiza avisado_em em ListaEspera", "Eloquent ORM")
+Rel(anexos_svc, models, "Cria registro de metadados em anexos", "Eloquent ORM")
+Rel(anexos_svc, s3, "Faz PUT do objeto e gera URL pré-assinada", "HTTPS / AWS S3 API")
+
+Rel(scheduler, lembretes, "Executa lembretes:enfileirar a cada 10 min", "Artisan CLI")
+Rel(worker, lembretes, "Executa job EnviarLembreteAgendamento", "Laravel Queue Worker")
+Rel(lembretes, models, "Consulta tenants/agendamentos e grava lembrete_enviado_em", "Eloquent ORM")
+Rel(lembretes, redis, "Usa Cache::add (dedup), withoutOverlapping e fila notificacoes", "TCP / RESP (Predis)")
+Rel(lembretes, meta_whatsapp, "Envia template via WhatsAppCloud", "HTTPS / JSON")
+Rel(lembretes, twilio_sms, "Envia SMS em fallback via SmsTwilio", "HTTPS / Form-URL-Encoded")
+
+Rel(comandos_op, models, "Consulta agendamentos/faltas e criptografa registros legados", "Eloquent ORM")
+Rel(models, postgres, "Executa consultas SQL no schema public", "TCP / SQL (PDO pgsql)")
+Rel(observabilidade, sentry, "Envia exceções não tratadas", "HTTPS / JSON")
+
+@enduml
