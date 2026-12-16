@@ -22,12 +22,14 @@ Para entender primeiro como o sistema funciona hoje e depois voltar no históric
 
 ## Ferramentas de IA usadas e papel de cada uma
 
-Usei o **Antigravity** (com **Gemini 3.1 Pro**) como ambiente principal de trabalho, dividindo a execução em sessões separadas para não misturar o histórico antigo com o retrato do `HEAD`:
+Usei o **Antigravity** rodando **Gemini 4 Neon (high)** em toda a parte de investigação e construção, combinado com o **Claude Code** rodando **Opus 5.5 (high)** para revisão independente em par:
 
-- **Sessão de leitura do histórico (git + rastros):** percorreu todos os 163 commits em ordem cronológica e leu `contexto/`, `docs/ARQUITETURA.md` e `docs/postmortems/` para listar candidatas, datas, divergências e lacunas sem explicação.
-- **Sessão de mapeamento do `HEAD`:** inspecionou apenas `app/`, `routes/`, `config/`, `database/migrations/` e `docker-compose.yml`, ignorando `docs/ARQUITETURA.md` de propósito para não trazer mecanismos removidos para o HLD e o C4.
-- **Sessão de consolidação e escrita:** estruturou as 16 ADRs, o índice com Mermaid, o HLD e os três `.puml` a partir das evidências levantadas.
-- **Sessão independente de auditoria pré-entrega:** revisou todos os documentos gerados linha a linha contra o código em `HEAD`, contra o git e contra o enunciado — e pegou erros factuais reais antes da publicação.
+- **Antigravity (`Gemini 4 Neon`, `high`) — construção e investigação dividida por frente:**
+  - *Leitura do histórico (git + rastros):* percorreu todos os 163 commits em ordem cronológica e leu `contexto/`, `docs/ARQUITETURA.md` e `docs/postmortems/` para listar candidatas, datas, divergências e lacunas sem explicação.
+  - *Mapeamento do `HEAD`:* inspecionou apenas `app/`, `routes/`, `config/`, `database/migrations/` e `docker-compose.yml`, ignorando `docs/ARQUITETURA.md` de propósito para não trazer mecanismos removidos para o HLD e o C4.
+  - *Consolidação e escrita:* estruturou as 16 ADRs, o índice com Mermaid, o HLD e os três `.puml` a partir das evidências levantadas.
+  - *Auditoria pré-entrega:* revisou todos os documentos gerados linha a linha contra o código em `HEAD`, contra o git e contra o enunciado — e pegou erros factuais reais antes da publicação.
+- **Claude Code (`Opus 5.5`, `high`) — revisão adversarial em par:** atua como revisor independente da entrega completa, executando o roteiro do avaliador contra o código, os commits, as restrições de git e os diagramas C4.
 - **Apoio determinístico fora do modelo:** escrevi um script local em Python para checar cada hash (`git cat-file -e`), cada caminho no histórico (`git log main --oneline -- <caminho>`), datas, simetria de relações e paridade 1-para-1 com o Mermaid, além de validar os diagramas C4 com o compilador oficial do PlantUML (`plantuml/plantuml` em Docker rodando `-checkonly "docs/c4/*.puml"`).
 
 ---
