@@ -8,7 +8,7 @@
 
 ## Contexto
 
-Desde junho de 2019 (`33e9bfb`), exames e documentos anexados aos agendamentos eram gravados no disco local do servidor (`storage/app/anexos`) e entregues diretamente pelo Laravel em `GET /anexos/{id}`. Esse arranjo funcionava na VPS única ([ADR-004](ADR-004-hospedagem-inicial-em-vps-unica.md)), mas quebrou no dia seguinte à subida da segunda instância da aplicação atrás do balanceador na AWS (`2021-08-09`): na manhã de `2021-08-10`, a Clínica Movimento reportou que exames recém-enviados davam erro 404 ao abrir, e Marcos Teixeira reproduziu o problema de forma intermitente (upload caía em uma instância e download em outra).
+Desde junho de 2019 (`33e9bfb`), exames e documentos anexados aos agendamentos eram gravados no disco local do servidor (disco `anexos` configurado em `config/filesystems.php`) e entregues diretamente pelo Laravel em `GET /anexos/{id}`. Esse arranjo funcionava na VPS única ([ADR-004](ADR-004-hospedagem-inicial-em-vps-unica.md)), mas quebrou no dia seguinte à subida da segunda instância da aplicação atrás do balanceador na AWS (`2021-08-09`): na manhã de `2021-08-10`, a Clínica Movimento reportou que exames recém-enviados davam erro 404 ao abrir, e Marcos Teixeira reproduziu o problema de forma intermitente (upload caía em uma instância e download em outra).
 
 A equipe retirou temporariamente a segunda instância do balanceador até externalizar o armazenamento dos arquivos.
 
@@ -19,10 +19,10 @@ A equipe retirou temporariamente a segunda instância do balanceador até extern
 
 ## Decisão
 
-Mover o armazenamento de anexos do disco local (`storage/app/anexos`) para o **Amazon S3** (emulado localmente no Docker Compose, originalmente com MinIO em `72295a3` e depois com `adobe/s3mock` em `23ac85a`), centralizando as operações em `App\Anexos\ArmazenamentoAnexos`:
+Mover o armazenamento de anexos do disco local (disco `anexos` de `config/filesystems.php`) para o **Amazon S3** (emulado localmente no Docker Compose, originalmente com MinIO em `72295a3` e depois com `adobe/s3mock` em `23ac85a`), centralizando as operações em `App\Anexos\ArmazenamentoAnexos`:
 
 - bucket privado com bloqueio de acesso público, criptografia e permissão restrita de leitura/escrita;
-- upload grava o objeto com chave estruturada por clínica e agendamento (`tenants/{tenant_id}/agendamentos/{agendamento_id}/{uuid}.{ext}`) e `ContentType` preservado (`6ac7756`);
+- upload grava o objeto com chave particionada por clínica e agendamento (padrão "tenants/<tenant_id>/agendamentos/<agendamento_id>/<uuid>.<ext>" em `app/Anexos/ArmazenamentoAnexos.php`) e `ContentType` preservado (`6ac7756`);
 - download via `GET /anexos/{id}` autentica o usuário e o tenant na aplicação e redireciona (`302`) para uma URL pré-assinada válida por **10 minutos** (`temporaryUrl`), evitando tráfego do binário pelo PHP-FPM e mantendo os objetos privados.
 
 Os cerca de 41 mil anexos legados foram copiados para o S3 com o comando pontual `anexos:migrar-para-s3` (`220dd2e`) em `2021-08-18` e apagados do disco local em `2021-08-19`; o comando descartável e o disco `anexos` local foram removidos do código em `d7a7363` (`2022-08-09`).
@@ -47,7 +47,7 @@ Os cerca de 41 mil anexos legados foram copiados para o S3 com o comando pontual
 ## Evidências
 
 - **Commits:**
-  - `33e9bfb` (`2019-06-07`) — implementação anterior em disco local (`storage/app/anexos`).
+  - `33e9bfb` (`2019-06-07`) — implementação anterior em disco local (disco `anexos` em `config/filesystems.php`).
   - `72295a3` (`2021-08-10`) — adiciona driver S3 (`league/flysystem-aws-s3-v3`) e serviço S3 local no Compose.
   - `1eec607` (`2021-08-11`) — cria `app/Anexos/ArmazenamentoAnexos.php` e altera `AnexoController` para upload no S3 e redirect para `temporaryUrl`.
   - `220dd2e` (`2021-08-12`) — cria comando pontual `anexos:migrar-para-s3`.

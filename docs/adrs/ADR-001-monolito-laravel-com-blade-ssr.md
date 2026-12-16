@@ -1,7 +1,7 @@
 # ADR-001: Monólito PHP com Laravel e renderização server-side em Blade
 
 - **Status:** Accepted
-- **Data:** 2019-04-02
+- **Data:** 2019-04-01
 - **Relações:**
   - relates to [ADR-002: PostgreSQL como banco de dados relacional](ADR-002-postgresql-como-banco-relacional.md)
   - relates to [ADR-004: Hospedagem inicial em VPS única](ADR-004-hospedagem-inicial-em-vps-unica.md)
@@ -38,7 +38,7 @@ Nos anos seguintes, a decisão permaneceu vigente mesmo com a adição da API pa
 
 ## Divergências entre fontes
 
-1. **Cronologia entre commits iniciais e ata do kickoff:** Os commits `c5c258b` (`2019-04-01`, *"projeto inicial (laravel 5.8)"*) e `92b00f0` (`2019-04-01`, *"remove frontend do skeleton, vamos de blade puro"*) precedem em um dia a reunião registrada em `contexto/atas/2019-04-02-kickoff-tecnico.md` (`2019-04-02`), cujo item de próximos passos ainda lista *"criar repositório, projeto Laravel e ambiente na VPS até 05/04"*. Adota-se `2019-04-02` como data da decisão formalizada em conjunto com a CEO e a desenvolvedora, registrando que o CTO iniciou a base técnica na véspera.
+1. **Cronologia entre commits iniciais e ata do kickoff:** Os commits `c5c258b` (`2019-04-01`, *"projeto inicial (laravel 5.8)"*) e `92b00f0` (`2019-04-01`, *"remove frontend do skeleton, vamos de blade puro"*) precedem em um dia a reunião registrada em `contexto/atas/2019-04-02-kickoff-tecnico.md` (`2019-04-02`), cujo item de próximos passos ainda lista *"criar repositório, projeto Laravel e ambiente na VPS até 05/04"*. Adota-se `2019-04-01` como data da decisão porque `c5c258b` e `92b00f0` provam que a escolha por Laravel + Blade puro já estava tomada e implementada nesse dia; a ata de `2019-04-02` confirma e registra as motivações e alternativas descartadas junto à CEO e à desenvolvedora.
 2. **Previsão de microsserviço em `docs/ARQUITETURA.md` (2019) vs evolução real no código:** A seção *"Próximos passos"* de `docs/ARQUITETURA.md` (`2019-07-03`) previa *"Separar a agenda num microsserviço em 2020, quando o número de clínicas justificar"*. O histórico do git até 2025 prova que essa separação nunca ocorreu; em janeiro/fevereiro de 2025 (`e3b2252`, `8cd4f7d`), a lógica de agenda foi consolidada internamente em `app/Agenda/Disponibilidade.php` dentro do mesmo monólito. Adota-se o código e o histórico do git como fonte de verdade do estado real.
 
 ## Lacunas (Needs Input)

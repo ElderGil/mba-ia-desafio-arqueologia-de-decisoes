@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Data:** 2022-05-04
-- **Relações:** — *(pré-requisito obrigatório de [ADR-014: Multi-tenancy em schema único com tenant_id e escopo global](ADR-014-multi-tenancy-em-schema-unico-com-tenant-id.md))*
+- **Relações:** —
 
 ## Contexto
 

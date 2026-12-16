@@ -67,7 +67,7 @@ Substituir o isolamento físico por schema ([ADR-003](ADR-003-multi-tenancy-por-
   - `f61f605` (`2022-06-21`) — cria `tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php`.
   - `827b1b7` (`2022-06-28`) — remove schema por clínica (`GerenciadorSchemas`, `DefinirSchemaTenant`, `TenantsMigrate`, `CriarTenant`, coluna `tenants.schema`).
   - `9356b12` (`2022-07-12`) — remove `IdentificarTenantPorCabecalho` e identifica tenant pelo dono do token na API.
-  - `d7a7363` (`2022-08-09`) — remove comando pontual `UnificarSchemas.php`.
+  - `d7a7363` (`2022-08-09`) — remove comando pontual `app/Console/Commands/UnificarSchemas.php`.
   - `e5cb391` (`2024-09-10`) — adiciona `tests/Feature/Tenancy/IdentificarTenantTest.php`.
 - **Arquivos no repositório:**
   - `app/Tenancy/BelongsToTenant.php`

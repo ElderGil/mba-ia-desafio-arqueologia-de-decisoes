@@ -34,7 +34,7 @@ Posteriormente, após instabilidade da Twilio em `2024-03-12` (`83763e2`), os pa
 ### Positivas
 
 - Reduziu o tempo do comando agendado de ~14 minutos para cerca de 3 segundos (`contexto/slack/arquitetura.md`, `2020-02-17`), eliminando a sobreposição e as reclamações de lembretes duplicados.
-- Criou a base de processamento assíncrono que permitiu plugar provedores externos sujeitos a latência e falhas (SMS Twilio em [ADR-007](ADR-007-abstracao-canal-lembrete-e-sms-via-twilio.md) e WhatsApp em [ADR-016](ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md)) e reprocessar jobs falhos com `queue:retry` após incidentes (como no deploy de `2022-04-12`).
+- Criou a base de processamento assíncrono que permitiu plugar provedores externos sujeitos a latência e falhas (SMS Twilio em [ADR-007](ADR-007-abstracao-canal-lembrete-e-sms-via-twilio.md) e WhatsApp em [ADR-015](ADR-015-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md)) e reprocessar jobs falhos com `queue:retry` após incidentes (como no deploy de `2022-04-12`).
 - Introduziu o Redis na arquitetura, posteriormente reaproveitado no ElastiCache para sessões e cache compartilhados ([ADR-012](ADR-012-sessoes-e-cache-compartilhados-no-redis.md)).
 
 ### Negativas

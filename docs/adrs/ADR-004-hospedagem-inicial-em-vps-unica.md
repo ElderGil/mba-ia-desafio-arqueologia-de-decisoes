@@ -12,7 +12,7 @@ Na abertura do projeto em abril de 2019, a Horalis tinha um time técnico de dua
 
 ## Opções consideradas
 
-- **VPS única concentrando todos os serviços** — Escolhida. Reuniu nginx, PHP-FPM (Laravel), PostgreSQL, cron, armazenamento local de anexos (`storage/app/anexos`), sessões em arquivo (`storage/framework/sessions`) e, a partir de fevereiro de 2020, Redis e worker sob Supervisor.
+- **VPS única concentrando todos os serviços** — Escolhida. Reuniu nginx, PHP-FPM (Laravel), PostgreSQL, cron, armazenamento local de anexos (disco `anexos` em `config/filesystems.php`, introduzido em `33e9bfb`), sessões em arquivo (`storage/framework/sessions`) e, a partir de fevereiro de 2020, Redis e worker sob Supervisor.
 - **Outras opções (Needs Input):** **Needs Input** — nenhuma fonte registra se alternativas de hospedagem (como provedores cloud gerenciados/AWS, PaaS ou separação entre servidor de aplicação e servidor de banco) foram avaliadas em abril de 2019 nem os critérios exatos da escolha da VPS única.
 
 ## Decisão

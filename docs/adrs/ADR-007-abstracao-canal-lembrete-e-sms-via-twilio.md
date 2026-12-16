@@ -1,10 +1,10 @@
-# ADR-007: Abstração CanalLembrete e adoção de SMS via Twilio
+# ADR-007: Adoção de SMS via Twilio com abstração de canal (CanalLembrete)
 
 - **Status:** Accepted
 - **Data:** 2020-03-10
 - **Relações:**
   - depends on [ADR-006: Fila Redis e worker dedicado para envio assíncrono de lembretes](ADR-006-fila-redis-e-worker-dedicado-para-lembretes.md)
-  - amended by [ADR-016: WhatsApp Cloud API direta como canal principal com fallback para SMS](ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md)
+  - amended by [ADR-015: WhatsApp Cloud API direta como canal principal com fallback para SMS](ADR-015-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md)
 
 ## Contexto
 
@@ -20,7 +20,7 @@ Em `2020-03-10`, a CEO Helena Duarte relatou no canal `#arquitetura` que convers
 
 Desacoplar o envio de lembretes por meio da interface `App\Lembretes\CanalLembrete`, injetada no job `EnviarLembreteAgendamento` via container do Laravel (`AppServiceProvider`), e adotar o **SMS via API HTTP da Twilio** (`App\Lembretes\Canais\SmsTwilio`) como novo canal de entrega em produção, mantendo configuração de canal e credenciais via `.env` e `config/lembretes.php` (além do `LogCanal` adicionado em `8e6ba6a` para desenvolvimento local).
 
-Em setembro de 2023, esta decisão foi emendada pela [ADR-016](ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md), que aproveitou a interface `CanalLembrete` e o provedor `SmsTwilio` para compor uma cadeia com fallback (`CanalComFallback`), promovendo o WhatsApp Cloud API a canal principal e mantendo o SMS da Twilio como fallback. O antigo `EmailCanal` acabou removido em `5b4aca3` (`2023-12-05`).
+Em setembro de 2023, esta decisão foi emendada pela [ADR-015](ADR-015-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md), que aproveitou a interface `CanalLembrete` e o provedor `SmsTwilio` para compor uma cadeia com fallback (`CanalComFallback`), promovendo o WhatsApp Cloud API a canal principal e mantendo o SMS da Twilio como fallback. O antigo `EmailCanal` acabou removido em `5b4aca3` (`2023-12-05`).
 
 ## Consequências
 
@@ -34,7 +34,7 @@ Em setembro de 2023, esta decisão foi emendada pela [ADR-016](ADR-016-whatsapp-
 
 - Introduziu custo variável por mensagem enviada e dependência de provedor externo (Twilio), sujeito a instabilidades de rede/timeout (como a ocorrida em `2024-03-12`, `#arquitetura`).
 - Exigiu normalização de números de telefone para o padrão E.164 (bug corrigido em `13eb367`, `2020-09-09`, criando `app/Lembretes/Telefone.php`).
-- A escolha de um canal único configurado no `.env` não permitia personalização por clínica nem fallback automático até a introdução do `CanalComFallback` em 2023 ([ADR-016](ADR-016-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md)).
+- A escolha de um canal único configurado no `.env` não permitia personalização por clínica nem fallback automático até a introdução do `CanalComFallback` em 2023 ([ADR-015](ADR-015-whatsapp-cloud-api-como-canal-principal-com-fallback-sms.md)).
 
 ## Lacunas (Needs Input)
 

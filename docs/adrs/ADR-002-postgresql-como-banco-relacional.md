@@ -1,11 +1,10 @@
 # ADR-002: PostgreSQL como banco de dados relacional
 
 - **Status:** Accepted
-- **Data:** 2019-04-02
+- **Data:** 2019-04-01
 - **Relações:**
   - relates to [ADR-001: Monólito PHP com Laravel e renderização server-side em Blade](ADR-001-monolito-laravel-com-blade-ssr.md)
   - relates to [ADR-006: Fila Redis e worker dedicado para envio assíncrono de lembretes](ADR-006-fila-redis-e-worker-dedicado-para-lembretes.md)
-  - relates to [ADR-015: Busca de pacientes com Laravel Scout e Meilisearch](ADR-015-busca-de-pacientes-com-scout-e-meilisearch.md)
 
 ## Contexto
 
@@ -28,12 +27,12 @@ A escolha foi mantida durante todo o ciclo de vida registrado no repositório (2
 
 - Viabilizou diretamente o modelo inicial de isolamento multi-tenant por schema via `search_path` (ver [ADR-003](ADR-003-multi-tenancy-por-schema-no-postgresql.md)).
 - Permitiu recursos nativos utilizados pela aplicação, como busca case-insensitive com `ILIKE` na listagem de pacientes (`app/Http/Controllers/PacienteController.php`), bloqueio pessimista transacional (`lockForUpdate()`) na API de agendamentos e avaliação posterior de Row Level Security (RLS) em 2022 (ver [ADR-014](ADR-014-multi-tenancy-em-schema-unico-com-tenant-id.md)).
-- Manteve-se como único repositório transacional da aplicação após a rejeição da PoC com Meilisearch (ver [ADR-015](ADR-015-busca-de-pacientes-com-scout-e-meilisearch.md)).
+- Manteve-se como único repositório transacional e de busca da aplicação mesmo após o experimento temporário com Laravel Scout + Meilisearch ser revertido em `2023-06-06` (`a9de541`, `307e564`, `c99efbb`; ver lista de descartes em [README.md](README.md)).
 
 ### Negativas
 
 - Quando combinado com centenas de schemas independentes (2019–2022), o volume de metadados e conexões pressionou a instância do banco na VPS e no RDS, conforme registrado na reunião de tenancy de `2022-05-20`.
-- Na execução em ambiente de produção no RDS, o banco passou a rodar em UTC enquanto horários de agendamento eram gravados no fuso local da clínica, o que provocou regressão de 3 horas nos lembretes em novembro de 2022 (`81c9949`) quando uma consulta usou `now()` do Postgres diretamente.
+- Na reescrita do comando `lembretes:enfileirar` durante a unificação de schemas (`827b1b7`), uma consulta passou a usar `now()` do PostgreSQL (em UTC) diretamente contra horários de agendamento gravados no fuso de Brasília, gerando lembretes 3 horas adiantados até a correção em `81c9949` (`contexto/slack/geral.md`, `2022-11-08`).
 
 ## Lacunas (Needs Input)
 

@@ -1,9 +1,9 @@
-# ADR-016: WhatsApp Cloud API direta como canal principal com fallback para SMS
+# ADR-015: WhatsApp Cloud API direta como canal principal com fallback para SMS
 
 - **Status:** Accepted
 - **Data:** 2023-09-12
 - **Relações:**
-  - amends [ADR-007: Abstração CanalLembrete e adoção de SMS via Twilio](ADR-007-abstracao-canal-lembrete-e-sms-via-twilio.md)
+  - amends [ADR-007: Adoção de SMS via Twilio com abstração de canal (CanalLembrete)](ADR-007-abstracao-canal-lembrete-e-sms-via-twilio.md)
 
 ## Contexto
 
@@ -23,8 +23,7 @@ Emendar o mecanismo de canais de lembrete ([ADR-007](ADR-007-abstracao-canal-lem
 
 - implementar `App\Lembretes\Canais\WhatsAppCloud` (`174d1ba`), enviando mensagens de template (`lembrete_consulta`, `pt_BR`) diretamente para `https://graph.facebook.com/{versao_api}/{phone_number_id}/messages`;
 - adicionar flag booleana `pacientes.aceita_whatsapp` (`e1dc55f`) no cadastro do paciente e método `aceita(Paciente): bool` na interface `CanalLembrete`;
-- introduzir `App\Lembretes\CanalComFallback` e `App\Lembretes\FabricaDeCanais` (`16d93d2`), configurados em `config/lembretes.php` com `'canais' => ['whatsapp', 'sms']`, tentando WhatsApp quando o paciente tem opt-in e telefone e recorrendo ao SMS quando não há aceite ou ocorre exceção no envio (lançando `FalhaNoEnvioDoLembrete` somente se todos os canais falharem);
-- posteriormente, remover o canal legado `EmailCanal` (`5b4aca3`, `2023-12-05`) e o serviço `mailhog` do ambiente de desenvolvimento (`9ca4b39`, `2024-06-11`).
+- introduzir `App\Lembretes\CanalComFallback` e `App\Lembretes\FabricaDeCanais` (`16d93d2`), configurados em `config/lembretes.php` com `'canais' => ['whatsapp', 'sms']`, tentando WhatsApp quando o paciente tem opt-in e telefone e recorrendo ao SMS quando não há aceite ou ocorre exceção no envio (lançando `FalhaNoEnvioDoLembrete` somente se todos os canais falharem).
 
 ## Consequências
 
@@ -32,7 +31,7 @@ Emendar o mecanismo de canais de lembrete ([ADR-007](ADR-007-abstracao-canal-lem
 
 - Redução comprovada de faltas no piloto de 40 clínicas (de 18% para 11%) com impacto comercial imediato (clínicas solicitando demonstração após divulgação).
 - Menor custo marginal por lembrete e menor superfície de compartilhamento de dados de pacientes ao evitar intermediários (BSPs).
-- Reaproveitou a interface `CanalLembrete` de 2020 com alteração mínima no job `EnviarLembreteAgendamento` e manteve continuidade operacional via fallback automático para SMS.
+- Reaproveitou a interface `CanalLembrete` de 2020 com alteração mínima no job `EnviarLembreteAgendamento`, manteve continuidade operacional via fallback automático para SMS e permitiu aposentar posteriormente o canal legado `EmailCanal` (`5b4aca3`, `2023-12-05`) e o serviço local `mailhog` (`9ca4b39`, `2024-06-11`).
 
 ### Negativas
 
